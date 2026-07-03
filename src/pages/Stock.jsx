@@ -1,22 +1,9 @@
 import { Badge } from '../components/ui.jsx';
-
-const stockCards = [
-  { icon: 'package', name: '500ml Carton', qty: '1,440', unit: 'cartons', percent: 72, fill: 'fill-ok' },
-  { icon: 'package', name: '1L Carton', qty: '820', unit: 'cartons', percent: 55, fill: 'fill-ok' },
-  { icon: 'package', name: '2L Carton', qty: '310', unit: 'cartons', percent: 30, fill: 'fill-warn', color: 'var(--warning)', iconBg: 'var(--warning-bg)', iconColor: 'var(--warning)' },
-  { icon: 'droplet', name: '5 Gallon Jar', qty: '270', unit: 'pcs', percent: 18, fill: 'fill-danger', color: 'var(--danger)', iconBg: 'var(--danger-bg)', iconColor: 'var(--danger)' },
-  { icon: 'bottle', name: 'Empty bottles (raw)', qty: '34,080', unit: 'bottles', percent: 60, fill: 'fill-ok' },
-  { icon: 'stack', name: 'Empty Bosta (raw)', qty: '142', unit: 'bosta', percent: 60, fill: 'fill-ok' },
-];
-
-const movements = [
-  { time: '29 Jun, 09:12', product: '500ml Carton', type: 'Production in', tone: 'success', change: '+240 cartons', color: 'var(--success)', ref: 'Batch #B-112', balance: '1,440' },
-  { time: '29 Jun, 10:35', product: '500ml Carton', type: 'Invoice out', tone: 'danger', change: '−20 cartons', color: 'var(--danger)', ref: '#INV-0841', balance: '1,420' },
-  { time: '29 Jun, 11:04', product: '1L Carton', type: 'Return in', tone: 'accent', change: '+5 cartons', color: 'var(--accent)', ref: 'RTN-042', balance: '825' },
-  { time: '29 Jun, 13:22', product: '1L Carton', type: 'Invoice out', tone: 'danger', change: '−10 cartons', color: 'var(--danger)', ref: '#INV-0842', balance: '815' },
-];
+import { useData } from '../context/DataContext.jsx';
 
 export default function Stock() {
+  const { stockCards, stockMovements } = useData();
+
   return (
     <>
       <div className="stock-grid">
@@ -51,16 +38,22 @@ export default function Stock() {
               <tr><th>Date &amp; time</th><th>Product</th><th>Type</th><th>Qty change</th><th>Reason / ref</th><th>Balance after</th></tr>
             </thead>
             <tbody>
-              {movements.map((m, i) => (
+              {stockMovements.length > 0 ? stockMovements.map((m, i) => (
                 <tr key={i}>
-                  <td className="td-muted">{m.time}</td>
+                  <td className="td-muted">{m.time || m.date}</td>
                   <td>{m.product}</td>
                   <td><Badge tone={m.tone}>{m.type}</Badge></td>
-                  <td style={{ color: m.color, fontWeight: 500 }}>{m.change}</td>
+                  <td style={{ color: m.color || (m.type === 'Invoice out' ? 'var(--danger)' : 'var(--success)'), fontWeight: 500 }}>{m.change}</td>
                   <td>{m.ref}</td>
                   <td>{m.balance}</td>
                 </tr>
-              ))}
+              )) : (
+                <tr>
+                  <td colSpan={6} style={{ padding: 16, textAlign: 'center', color: 'var(--text-muted)' }}>
+                    No stock movements yet.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

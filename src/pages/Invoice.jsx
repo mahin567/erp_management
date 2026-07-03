@@ -1,38 +1,53 @@
 import { useMemo, useState } from 'react';
 import { Alert } from '../components/ui.jsx';
+import { useData } from '../context/DataContext.jsx';
 
 const PRODUCTS = ['500ml Water (Carton)', '1L Water (Carton)', '2L Water (Carton)', '5 Gallon Jar'];
 const UNITS = ['Carton', 'Bottle'];
 
-let nextId = 3;
+let nextId = 1;
 
 export default function Invoice() {
-  const [lines, setLines] = useState([
-    { id: 1, product: PRODUCTS[0], qty: 20, unit: 'Carton', rate: 480 },
-    { id: 2, product: PRODUCTS[1], qty: 10, unit: 'Carton', rate: 580 },
-  ]);
+  const { addInvoice, getCustomerBalance } = useData();
+  const [lines, setLines] = useState([{ id: 0, product: PRODUCTS[0], qty: 1, unit: 'Carton', rate: 0 }]);
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10));
+  const [discountType, setDiscountType] = useState('General');
+  const [customerCode, setCustomerCode] = useState('C-0041');
 
   const addLine = () => setLines((ls) => [...ls, { id: nextId++, product: PRODUCTS[0], qty: 1, unit: 'Carton', rate: 0 }]);
   const removeLine = (id) => setLines((ls) => ls.filter((l) => l.id !== id));
   const updateLine = (id, patch) => setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
   const subtotal = useMemo(() => lines.reduce((sum, l) => sum + l.qty * l.rate, 0), [lines]);
+  const currentBalance = getCustomerBalance(customerCode);
+
+  const handleSubmit = () => {
+    addInvoice({
+      date: invoiceDate,
+      discountType,
+      customerCode,
+      customerName: 'Rahim Trading Co.',
+      territory: 'Gazipur',
+      lines,
+    });
+    setLines([{ id: nextId++, product: PRODUCTS[0], qty: 1, unit: 'Carton', rate: 0 }]);
+  };
 
   return (
     <>
       <div className="card">
         <div className="sec-head" style={{ marginBottom: 16 }}>
           <span className="card-title">Invoice details</span>
-          <span className="badge badge-neutral">#INV-0842 (auto)</span>
+          <span className="badge badge-neutral">Live invoice</span>
         </div>
         <div className="form-row" style={{ marginBottom: 0 }}>
           <div className="form-group">
             <label className="form-label">Invoice date</label>
-            <input type="date" defaultValue="2026-06-29" />
+            <input type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
           </div>
           <div className="form-group">
             <label className="form-label">Discount type</label>
-            <select>
+            <select value={discountType} onChange={(e) => setDiscountType(e.target.value)}>
               <option>General</option><option>Tour</option><option>Gift</option><option>Cash</option>
             </select>
           </div>
@@ -40,22 +55,22 @@ export default function Invoice() {
         <div className="form-row" style={{ marginBottom: 0 }}>
           <div className="form-group">
             <label className="form-label">Customer code</label>
-            <input type="text" placeholder="e.g. C-0041" defaultValue="C-0041" />
+            <input type="text" placeholder="e.g. C-0041" value={customerCode} onChange={(e) => setCustomerCode(e.target.value)} />
           </div>
           <div className="form-group">
             <label className="form-label">Customer name (auto-filled)</label>
-            <input className="readonly" type="text" defaultValue="Rahim Trading Co." readOnly />
+            <input className="readonly" type="text" value="Rahim Trading Co." readOnly />
           </div>
         </div>
         <div className="form-row">
           <div className="form-group">
             <label className="form-label">Territory</label>
-            <input className="readonly" type="text" defaultValue="Gazipur" readOnly />
+            <input className="readonly" type="text" value="Gazipur" readOnly />
           </div>
           <div className="form-group">
             <label className="form-label">Current balance due</label>
             <input
-              type="text" defaultValue="৳17,000" readOnly
+              type="text" value={`৳${currentBalance.toLocaleString()}`} readOnly
               style={{ background: 'var(--danger-bg)', color: 'var(--danger)', borderColor: 'var(--danger-border)', fontWeight: 600 }}
             />
           </div>
@@ -116,9 +131,11 @@ export default function Invoice() {
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-        <button className="btn btn-primary"><i className="ti ti-check" aria-hidden="true" /> Confirm &amp; save</button>
+        <button className="btn btn-primary" onClick={handleSubmit}><i className="ti ti-check" aria-hidden="true" /> Confirm &amp; save</button>
         <button className="btn"><i className="ti ti-printer" aria-hidden="true" /> Print preview</button>
-        <button className="btn btn-danger"><i className="ti ti-x" aria-hidden="true" /> Discard</button>
+        <button className="btn btn-danger" onClick={() => setLines([{ id: nextId++, product: PRODUCTS[0], qty: 1, unit: 'Carton', rate: 0 }])}>
+          <i className="ti ti-x" aria-hidden="true" /> Discard
+        </button>
       </div>
 
       <Alert tone="info">

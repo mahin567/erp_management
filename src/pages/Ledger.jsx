@@ -1,15 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-
-const entries = [
-  { date: '2026-06-01', desc: 'Opening balance', ref: '—', debit: '', credit: '', balance: '৳5,000' },
-  { date: '2026-06-10', desc: 'Invoice — 30 cartons 500ml', ref: '#INV-0791', accentRef: true, debit: '৳14,400', credit: '', balance: '৳19,400' },
-  { date: '2026-06-15', desc: 'Payment received', ref: '—', debit: '', credit: '৳12,000', balance: '৳7,400' },
-  { date: '2026-06-22', desc: 'Invoice — 20 cartons 1L', ref: '#INV-0820', accentRef: true, debit: '৳11,600', credit: '', balance: '৳19,000' },
-  { date: '2026-06-25', desc: 'Return — 5 cartons 1L', ref: 'RTN-042', debit: '', credit: '৳2,000', balance: '৳17,000' },
-];
+import { useData } from '../context/DataContext.jsx';
 
 export default function Ledger() {
   const navigate = useNavigate();
+  const { getLedgerEntries, getCustomerBalance } = useData();
+  const customerCode = 'C-0041';
+  const entries = getLedgerEntries(customerCode);
+  const balance = getCustomerBalance(customerCode);
 
   return (
     <>
@@ -46,21 +43,29 @@ export default function Ledger() {
                 <tr><th>Date</th><th>Description</th><th>Invoice #</th><th>Debit (due +)</th><th>Credit (paid)</th><th>Balance</th></tr>
               </thead>
               <tbody>
-                {entries.map((e, i) => (
+                {entries.length > 0 ? entries.map((e, i) => (
                   <tr key={i}>
                     <td className="td-muted">{e.date}</td>
                     <td>{e.desc}</td>
                     <td className={e.accentRef ? 'td-accent' : undefined}>{e.ref}</td>
-                    <td>{e.debit}</td>
-                    <td style={e.credit ? { color: 'var(--success)', fontWeight: 500 } : undefined}>{e.credit}</td>
-                    <td>{e.balance}</td>
+                    <td>{e.debit ? `৳${e.debit.toLocaleString()}` : ''}</td>
+                    <td style={e.credit ? { color: 'var(--success)', fontWeight: 500 } : undefined}>{e.credit ? `৳${e.credit.toLocaleString()}` : ''}</td>
+                    <td>{`৳${e.balance.toLocaleString()}`}</td>
                   </tr>
-                ))}
+                )) : (
+                  <tr>
+                    <td colSpan={6} style={{ padding: 16, textAlign: 'center', color: 'var(--text-muted)' }}>
+                      No ledger entries yet.
+                    </td>
+                  </tr>
+                )}
                 <tr style={{ background: 'var(--bg-page)' }}>
                   <td colSpan={5} style={{ textAlign: 'right', fontSize: 12, color: 'var(--text-muted)', fontWeight: 500, paddingRight: 10 }}>
                     Current balance
                   </td>
-                  <td style={{ color: 'var(--danger)', fontWeight: 600, fontSize: 14 }}>৳17,000</td>
+                  <td style={{ color: balance > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: 600, fontSize: 14 }}>
+                    {`৳${balance.toLocaleString()}`}
+                  </td>
                 </tr>
               </tbody>
             </table>

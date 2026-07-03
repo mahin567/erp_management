@@ -1,17 +1,17 @@
 import { useState } from 'react';
+import { useData } from '../context/DataContext.jsx';
 import { StatCard } from '../components/ui.jsx';
 
 const TABS = ['Daily sales', 'Monthly sales', 'Customer due', 'Stock report', 'Production report', 'Profit & loss'];
 
-const territorySales = [
-  { territory: 'Gazipur', invoices: 4, gross: '৳28,400', returns: '৳2,000', net: '৳26,400', collected: '৳18,000', outstanding: '৳8,400', tone: 'var(--warning)' },
-  { territory: 'Mirpur', invoices: 5, gross: '৳32,800', returns: '৳1,200', net: '৳31,600', collected: '৳28,000', outstanding: '৳3,600', tone: 'var(--success)' },
-  { territory: 'Uttara', invoices: 3, gross: '৳15,200', returns: '৳900', net: '৳14,300', collected: '৳12,000', outstanding: '৳2,300', tone: 'var(--success)' },
-  { territory: 'Tongi', invoices: 2, gross: '৳7,800', returns: '৳0', net: '৳7,800', collected: '৳4,000', outstanding: '৳3,800', tone: 'var(--warning)' },
-];
-
 export default function Reports() {
   const [activeTab, setActiveTab] = useState(TABS[0]);
+  const { state, territorySales } = useData();
+
+  const totalInvoiced = state.invoices.reduce((sum, inv) => sum + inv.total, 0);
+  const totalCollected = state.payments.reduce((sum, pay) => sum + pay.amount, 0);
+  const invoicesIssued = state.invoices.length;
+  const returnsValue = state.returns.reduce((sum, ret) => sum + (ret.valueAmount || 0), 0);
 
   return (
     <>
@@ -28,21 +28,21 @@ export default function Reports() {
       </div>
 
       <div className="stats-grid">
-        <StatCard label="Total invoiced" value="৳84,200" delta="29 Jun 2026" deltaTone="neutral" />
+        <StatCard label="Total invoiced" value={`৳${totalInvoiced.toLocaleString()}`} delta="Live total" deltaTone="neutral" />
         <StatCard
-          label="Total collected" value="৳62,000"
-          delta={<><i className="ti ti-arrow-up" aria-hidden="true" /> 73.6% collection rate</>} deltaTone="up"
+          label="Total collected" value={`৳${totalCollected.toLocaleString()}`}
+          delta={<><i className="ti ti-arrow-up" aria-hidden="true" /> {invoicesIssued ? `${((totalCollected / totalInvoiced) * 100).toFixed(1)}% collection rate` : 'No payments yet'}</>} deltaTone="up"
         />
-        <StatCard label="Invoices issued" value="14" delta="across 9 territories" deltaTone="neutral" />
+        <StatCard label="Invoices issued" value={invoicesIssued.toString()} delta="Across customers" deltaTone="neutral" />
         <StatCard
-          label="Returns today" value="৳4,100"
-          delta={<><i className="ti ti-arrow-down" aria-hidden="true" /> 3 return entries</>} deltaTone="down"
+          label="Returns today" value={`৳${returnsValue.toLocaleString()}`}
+          delta={<><i className="ti ti-arrow-down" aria-hidden="true" /> {state.returns.length} return entries</>} deltaTone="down"
         />
       </div>
 
       <div className="card">
         <div className="sec-head" style={{ marginBottom: 12 }}>
-          <span className="card-title">Sales by territory — 29 Jun 2026</span>
+          <span className="card-title">Sales by territory — live data</span>
           <div style={{ display: 'flex', gap: 6 }}>
             <button className="btn btn-sm"><i className="ti ti-download" aria-hidden="true" /> Export CSV</button>
             <button className="btn btn-sm"><i className="ti ti-printer" aria-hidden="true" /> Print</button>
@@ -54,7 +54,7 @@ export default function Reports() {
               <tr><th>Territory</th><th>Invoices</th><th>Gross sales</th><th>Returns</th><th>Net sales</th><th>Collected</th><th>Outstanding</th></tr>
             </thead>
             <tbody>
-              {territorySales.map((t) => (
+              {territorySales.length > 0 ? territorySales.map((t) => (
                 <tr key={t.territory}>
                   <td>{t.territory}</td>
                   <td>{t.invoices}</td>
@@ -64,10 +64,21 @@ export default function Reports() {
                   <td>{t.collected}</td>
                   <td style={{ color: t.tone, fontWeight: 500 }}>{t.outstanding}</td>
                 </tr>
-              ))}
+              )) : (
+                <tr>
+                  <td colSpan={7} style={{ padding: 16, textAlign: 'center', color: 'var(--text-muted)' }}>
+                    No territory sales data yet.
+                  </td>
+                </tr>
+              )}
               <tr style={{ background: 'var(--bg-page)', fontWeight: 600 }}>
-                <td>Total</td><td>14</td><td>৳84,200</td><td>৳4,100</td><td>৳80,100</td><td>৳62,000</td>
-                <td style={{ color: 'var(--danger)' }}>৳18,100</td>
+                <td>Total</td>
+                <td>{state.invoices.length}</td>
+                <td>{`৳${totalInvoiced.toLocaleString()}`}</td>
+                <td>{`৳${returnsValue.toLocaleString()}`}</td>
+                <td>{`৳${Math.max(0, totalInvoiced - returnsValue).toLocaleString()}`}</td>
+                <td>{`৳${totalCollected.toLocaleString()}`}</td>
+                <td style={{ color: 'var(--danger)' }}>{`৳${Math.max(0, totalInvoiced - totalCollected).toLocaleString()}`}</td>
               </tr>
             </tbody>
           </table>
