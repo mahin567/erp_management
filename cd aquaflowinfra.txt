@@ -1,0 +1,39 @@
+cd aquaflow/infra
+docker compose up -d
+
+
+t1:
+cd services
+cd catalog
+py -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+py manage.py migrate
+py manage.py seed_products
+py manage.py runserver 0.0.0.0:8001
+
+t2:
+cd services
+cd inventory
+py -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+py manage.py migrate
+py manage.py runserver 0.0.0.0:8002
+
+t3:
+cd services
+cd invoicing
+py -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+py manage.py migrate
+py manage.py runserver 0.0.0.0:8003
+
+t4:
+cd frontend
+
+npm run dev

@@ -1,0 +1,36 @@
+# Runs Postgres for all three AquaFlow microservices in one container,
+# each service getting its own database (catalog_db / inventory_db /
+# invoicing_db) — separate schemas, so no service can reach into
+# another's tables even though they share one Postgres instance.
+#
+# Usage:
+#   cd infra && docker compose up -d
+#
+# Then run each Django service normally (see each service's README):
+#   cd services/catalog   && python manage.py migrate && python manage.py runserver 0.0.0.0:8001
+#   cd services/inventory && python manage.py migrate && python manage.py runserver 0.0.0.0:8002
+#   cd services/invoicing && python manage.py migrate && python manage.py runserver 0.0.0.0:8003
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aquaflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aquaflow
+      POSTGRES_PASSWORD: aquaflow
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - aquaflow_pgdata:/var/lib/postgresql/data
+      - ./init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aquaflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  aquaflow_pgdata:
